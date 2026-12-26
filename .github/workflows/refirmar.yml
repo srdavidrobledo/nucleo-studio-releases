@@ -1,0 +1,27 @@
+name: Re-firmar el canal de actualizaciones
+on:
+  schedule:
+    - cron: '17 12 * * 1'   # cada lunes; el manifiesto vale 30 días
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: refirmar
+jobs:
+  refirmar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Firmar y subir
+        env:
+          CLAVE_CANAL: ${{ secrets.CLAVE_CANAL }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$CLAVE_CANAL" ]; then echo "::warning::Falta el secreto CLAVE_CANAL: no se firmó"; exit 0; fi
+          TAG=$(gh release view --json tagName -q .tagName)
+          gh release download "$TAG" -p latest.yml -p latest.yml.sig --clobber
+          node refirmar.js
+          gh release upload "$TAG" latest.yml latest.yml.sig --clobber
+          # un commit por corrida: GitHub apaga los programados de un repo público sin actividad en 60 días
+          date -u +%FT%TZ > ultima_firma.txt
+          git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+          git add ultima_firma.txt && git commit -qm "Canal re-firmado ($TAG)" && git push -q
