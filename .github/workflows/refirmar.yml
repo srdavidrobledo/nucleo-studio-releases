@@ -1,7 +1,6 @@
 name: Re-firmar el canal de actualizaciones
+# Programado APAGADO (CdC, 25/12): la clave principal no se carga en GitHub. Ver informe 2026-12-25-refirma-nube.
 on:
-  schedule:
-    - cron: '17 12 * * 1'   # cada lunes; el manifiesto vale 30 días
   workflow_dispatch:
 permissions:
   contents: write
@@ -16,7 +15,7 @@ jobs:
           CLAVE_CANAL: ${{ secrets.CLAVE_CANAL }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -z "$CLAVE_CANAL" ]; then echo "::warning::Falta el secreto CLAVE_CANAL: no se firmó"; exit 0; fi
+          if [ -z "$CLAVE_CANAL" ]; then echo "::error::Falta el secreto CLAVE_CANAL: no se firmó"; exit 1; fi
           TAG=$(gh release view --json tagName -q .tagName)
           gh release download "$TAG" -p latest.yml -p latest.yml.sig --clobber
           node refirmar.js
